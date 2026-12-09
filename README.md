@@ -130,7 +130,7 @@ pnpm test                              # regression suite against work/dist
 
 The script downloads and verifies every input in `pins.env`, builds GraalVM Community with Web Image from source with `mx` (the slow step; it is reused from `work/graalvm` afterwards), builds `stdlib.json`, compiles `engine/` and runs Web Image. Results: `work/dist/` (engine files) and `work/report/` (bill of materials and notices).
 
-The build is reproducible from pinned inputs, not bit for bit: Native Image output varies slightly between runs (even with `--parallelism=1`). `stdlib.json` and `apexdiag.mjs` are byte-identical across builds; `apexdiag.wasm` differs in layout, not in behaviour, which the regression suite checks. A release's `SHA256SUMS` identifies the bytes that were published.
+The build is reproducible from pinned inputs, not bit for bit: Native Image output varies between runs (even with `--parallelism=1`). `stdlib.json` is byte-identical across builds. `apexdiag.wasm` differs in layout, and `apexdiag.mjs` can differ in the internal import names it shares with the `.wasm`, so the two form a matched pair: always take both from the same release. Behaviour is what the regression suite checks. A release's `SHA256SUMS` identifies the bytes that were published.
 
 ### GraalVM internals this build depends on
 
