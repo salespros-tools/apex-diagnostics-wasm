@@ -19,9 +19,9 @@ WORK=$(cd "$WORK" && pwd)
 cd "$WORK"
 
 case "$(uname -s)-$(uname -m)" in
-  Linux-x86_64) JDK_PLATFORM=linux_amd64 BINARYEN_PLATFORM=x86_64_linux ;;
-  Linux-aarch64) JDK_PLATFORM=linux_aarch64 BINARYEN_PLATFORM=aarch64_linux ;;
-  Darwin-arm64) JDK_PLATFORM=darwin_aarch64 BINARYEN_PLATFORM=arm64_macos ;;
+  Linux-x86_64) JDK_PLATFORM=linux-amd64 BINARYEN_PLATFORM=x86_64-linux ;;
+  Linux-aarch64) JDK_PLATFORM=linux-aarch64 BINARYEN_PLATFORM=aarch64-linux ;;
+  Darwin-arm64) JDK_PLATFORM=darwin-aarch64 BINARYEN_PLATFORM=arm64-macos ;;
   *) echo "unsupported platform $(uname -s)-$(uname -m)" >&2; exit 1 ;;
 esac
 
@@ -29,7 +29,10 @@ sha256() { if command -v sha256sum >/dev/null; then sha256sum "$1"; else shasum 
 
 # fetch <url> <file> <sha256>: downloads once and verifies.
 fetch() {
-  if [[ ! -f $2 ]]; then curl -fsSL --retry 3 -o "$2.part" "$1" && mv "$2.part" "$2"; fi
+  if [[ ! -f $2 ]]; then
+    curl -fsSL --retry 3 -o "$2.part" "$1" || { echo "download failed: $1" >&2; exit 1; }
+    mv "$2.part" "$2"
+  fi
   local got; got=$(sha256 "$2")
   if [[ $got != "$3" ]]; then echo "SHA-256 mismatch for $1: $got" >&2; rm -f "$2"; exit 1; fi
 }
@@ -52,16 +55,16 @@ JORJE_JAR=$WORK/inputs/apex-jorje-lsp.jar
 checkout "$ALS_REPO" "$ALS_COMMIT" "$ALS_COMMIT" apex-language-support
 checkout "$GRAAL_REPO" "$GRAAL_TAG" "$GRAAL_COMMIT" graal
 
-jdk_sha_var=LABSJDK_SHA256_$JDK_PLATFORM
-fetch "$LABSJDK_RELEASE/$LABSJDK_NAME-${JDK_PLATFORM/_/-}.tar.gz" inputs/labsjdk.tar.gz "${!jdk_sha_var}"
+jdk_sha_var=LABSJDK_SHA256_${JDK_PLATFORM//-/_}
+fetch "$LABSJDK_RELEASE/$LABSJDK_NAME-$JDK_PLATFORM.tar.gz" inputs/labsjdk.tar.gz "${!jdk_sha_var}"
 if [[ ! -d labsjdk ]]; then
   mkdir labsjdk.tmp && tar xzf inputs/labsjdk.tar.gz -C labsjdk.tmp --strip-components 1 && mv labsjdk.tmp labsjdk
 fi
 export JAVA_HOME=$WORK/labsjdk
 [[ -d $JAVA_HOME/Contents/Home ]] && JAVA_HOME=$JAVA_HOME/Contents/Home
 
-bin_sha_var=BINARYEN_SHA256_$BINARYEN_PLATFORM
-fetch "https://github.com/WebAssembly/binaryen/releases/download/$BINARYEN_VERSION/binaryen-$BINARYEN_VERSION-${BINARYEN_PLATFORM/_/-}.tar.gz" \
+bin_sha_var=BINARYEN_SHA256_${BINARYEN_PLATFORM//-/_}
+fetch "https://github.com/WebAssembly/binaryen/releases/download/$BINARYEN_VERSION/binaryen-$BINARYEN_VERSION-$BINARYEN_PLATFORM.tar.gz" \
   inputs/binaryen.tar.gz "${!bin_sha_var}"
 if [[ ! -d binaryen ]]; then
   mkdir binaryen.tmp && tar xzf inputs/binaryen.tar.gz -C binaryen.tmp --strip-components 1 && mv binaryen.tmp binaryen
