@@ -1,0 +1,93 @@
+{
+  "description": "SObject fields, parent and child relationships, polymorphic lookups, custom objects.",
+  "org": {
+    "sobjects": {
+      "Account": [
+        "S|Account|standard",
+        "F|Id|id",
+        "F|Name|string",
+        "F|NumberOfEmployees|int",
+        "R|OwnerId|reference|Owner|User",
+        "C|Contacts|Contact",
+        "C|Tasks|Task",
+        "C|Invoices__r|Invoice__c"
+      ],
+      "Contact": [
+        "S|Contact|standard",
+        "F|Id|id",
+        "F|LastName|string",
+        "F|Birthdate|date",
+        "R|AccountId|reference|Account|Account"
+      ],
+      "User": [
+        "S|User|standard",
+        "F|Id|id",
+        "F|Name|string",
+        "F|Email|email"
+      ],
+      "Task": [
+        "S|Task|standard",
+        "F|Id|id",
+        "F|Subject|combobox",
+        "R|WhatId|reference|What|Account,Invoice__c",
+        "R|OwnerId|reference|Owner|User"
+      ],
+      "Name": [
+        "S|Name|standard",
+        "F|Id|id",
+        "F|Name|string",
+        "F|Type|string"
+      ],
+      "Invoice__c": [
+        "S|Invoice__c|custom",
+        "F|Id|id",
+        "F|Name|string",
+        "F|Total__c|currency",
+        "F|Paid__c|boolean",
+        "R|Account__c|reference|Account__r|Account"
+      ]
+    }
+  },
+  "cases": [
+    {
+      "name": "fields, relationships and subqueries that exist",
+      "kind": "anon",
+      "source": [
+        "Contact c = [SELECT Id, Account.Name, Account.Owner.Email FROM Contact LIMIT 1];",
+        "String owner = c.Account.Owner.Email;",
+        "Date b = c.Birthdate;",
+        "for (Account a : [SELECT Id, (SELECT LastName FROM Contacts), (SELECT Total__c FROM Invoices__r) FROM Account]) {",
+        "    for (Invoice__c i : a.Invoices__r) { Decimal t = i.Total__c; Boolean p = i.Paid__c; String n = i.Account__r.Name; }",
+        "}",
+        "Task t = [SELECT Id, What.Name, What.Type FROM Task LIMIT 1];",
+        "String what = t.What.Name;",
+        "Invoice__c inv = new Invoice__c(Name = 'I-1', Total__c = 10, Account__c = c.AccountId);",
+        "insert inv;"
+      ],
+      "expect": []
+    },
+    {
+      "name": "unknown fields, wrong field types and unknown objects",
+      "kind": "anon",
+      "source": [
+        "Contact c = new Contact();",
+        "c.Birthdate = 'today';",
+        "String s = c.Account.Nope;",
+        "Invoice__c i = new Invoice__c(Total__c = 'ten');",
+        "Nope__c n = new Nope__c();"
+      ],
+      "expect": [
+        "2:1 Illegal assignment from String to Date",
+        "3:22 Variable does not exist: Nope",
+        "4:16 Illegal assignment from String to Decimal",
+        "5:1 Invalid type: Nope__c"
+      ]
+    },
+    {
+      "name": "field names inside SOQL are not checked (jorje leaves them to the org's SOQL compiler)",
+      "kind": "anon",
+      "source": ["List<Account> rows = [SELECT Id, Missing__c FROM Account WHERE Other__c = 1];"],
+      "expect": []
+    }
+  ]
+}

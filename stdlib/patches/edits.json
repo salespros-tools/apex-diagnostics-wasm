@@ -1,0 +1,20 @@
+[
+  {
+    "type": "System/Database",
+    "why": "The jar's stub returns a list from countQueryWithBinds and lacks insert(List, AccessLevel).",
+    "replace": [
+      [
+        "global static List<SObject> countQueryWithBinds(",
+        "global static Integer countQueryWithBinds("
+      ]
+    ],
+    "add": [
+      "global static List<Database.SaveResult> kw__insert(List<SObject> sobjects, System.AccessLevel accessLevel) { }"
+    ]
+  },
+  {
+    "type": "System/Location",
+    "why": "The jar's stub lacks the static factory.",
+    "add": ["global static System.Location newInstance(Decimal latitude, Decimal longitude) { }"]
+  }
+]

@@ -1,0 +1,89 @@
+{
+  "description": "Classes with inner classes, interfaces and enums, and their use from other code.",
+  "org": {
+    "classes": {
+      "shapes": [
+        "public class Shapes {",
+        "    public interface Shape { Decimal area(); }",
+        "    public enum Kind { CIRCLE, SQUARE }",
+        "    public class Square implements Shape {",
+        "        private Decimal side;",
+        "        public Square(Decimal side) { this.side = side; }",
+        "        public Decimal area() { return side * side; }",
+        "    }",
+        "    public static Shape make(Kind k) { return new Square(2); }",
+        "}"
+      ]
+    }
+  },
+  "cases": [
+    {
+      "name": "inner types of an org class from anonymous Apex",
+      "kind": "anon",
+      "source": [
+        "Shapes.Shape s = Shapes.make(Shapes.Kind.SQUARE);",
+        "Decimal a = s.area();",
+        "Shapes.Square q = new Shapes.Square(3);",
+        "List<Shapes.Shape> all = new List<Shapes.Shape>{ s, q };"
+      ],
+      "expect": []
+    },
+    {
+      "name": "errors on inner types",
+      "kind": "anon",
+      "source": [
+        "Shapes.Square q = new Shapes.Square('3');",
+        "Shapes.Kind k = Shapes.Kind.TRIANGLE;",
+        "Shapes.Circle c;",
+        "Integer i = Shapes.make(Shapes.Kind.CIRCLE).area();"
+      ],
+      "expect": [
+        "1:19 Constructor not defined: [Shapes.Square].<Constructor>(String)",
+        "2:29 Variable does not exist: TRIANGLE",
+        "3:1 Invalid type: Shapes.Circle",
+        "4:9 Illegal assignment from Decimal to Integer"
+      ]
+    },
+    {
+      "name": "a class with its own inner class, interface and enum",
+      "kind": "class",
+      "source": [
+        "public with sharing class Inventory {",
+        "    public enum Status { OPEN, CLOSED }",
+        "    public interface Rule { Boolean applies(Item i); }",
+        "    public class Item {",
+        "        public String name;",
+        "        public Status state = Status.OPEN;",
+        "    }",
+        "    private class OpenRule implements Rule {",
+        "        public Boolean applies(Item i) { return i.state == Status.OPEN; }",
+        "    }",
+        "    public List<Item> open(List<Item> items) {",
+        "        List<Item> result = new List<Item>();",
+        "        Rule r = new OpenRule();",
+        "        for (Item i : items) { if (r.applies(i)) { result.add(i); } }",
+        "        return result;",
+        "    }",
+        "}"
+      ],
+      "expect": []
+    },
+    {
+      "name": "a class that does not implement its interface",
+      "kind": "class",
+      "source": [
+        "public class Broken {",
+        "    public interface Rule { Boolean applies(String s); }",
+        "    public class Always implements Rule {",
+        "        public Boolean applies(Integer i) { return true; }",
+        "    }",
+        "    public void run() { Item x = null; }",
+        "}"
+      ],
+      "expect": [
+        "3:18 Class Broken.Always must implement the method: Boolean Broken.Rule.applies(String)",
+        "6:25 Invalid type: Item"
+      ]
+    }
+  ]
+}

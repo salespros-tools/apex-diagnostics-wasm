@@ -1,0 +1,40 @@
+{
+  "description": "The three cases of the extension's engine.integration.test.ts, with the same org and the same expected output.",
+  "org": {
+    "sobjects": {
+      "Account": ["S|Account|standard", "F|Id|id", "F|Name|string", "F|AnnualRevenue|currency", "C|Contacts|Contact"],
+      "Contact": ["S|Contact|standard", "F|Id|id", "F|LastName|string", "R|AccountId|reference|Account|Account"]
+    },
+    "classes": {
+      "util": "public class Util { public static Integer twice(Integer i) { return i * 2; } }"
+    }
+  },
+  "cases": [
+    {
+      "name": "accepts valid anonymous Apex that uses the org schema and classes",
+      "kind": "anon",
+      "source": [
+        "Account a = [SELECT Id, Name, (SELECT LastName FROM Contacts) FROM Account LIMIT 1];",
+        "for (Contact c : a.Contacts) { System.debug(c.LastName + Util.twice(2)); }",
+        "Schema.DescribeFieldResult d = Schema.SObjectType.Account.fields.Name;"
+      ],
+      "expect": []
+    },
+    {
+      "name": "reports type, field and method errors with their positions",
+      "kind": "anon",
+      "source": ["Integer x = 'a';", "Account a = new Account();", "a.Nope__c = 1;", "Util.twice('x');"],
+      "expect": [
+        "1:9 Illegal assignment from String to Integer",
+        "3:3 Variable does not exist: Nope__c",
+        "4:6 Method does not exist or incorrect signature: void twice(String) from the type Util"
+      ]
+    },
+    {
+      "name": "checks classes",
+      "kind": "class",
+      "source": "public class A { public Integer f() { } }",
+      "expect": ["1:33 Missing return statement required return type: Integer"]
+    }
+  ]
+}

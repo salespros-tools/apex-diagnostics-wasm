@@ -1,0 +1,63 @@
+{
+  "description": "Triggers: context variables, typed Trigger.new / oldMap, and errors inside a trigger body.",
+  "org": {
+    "sobjects": {
+      "Account": [
+        "S|Account|standard",
+        "F|Id|id",
+        "F|Name|string",
+        "F|Description|textarea",
+        "F|NumberOfEmployees|int"
+      ]
+    },
+    "classes": {
+      "accounthandler": "public class AccountHandler { public static void run(List<Account> rows, Map<Id, Account> old) { } }"
+    }
+  },
+  "cases": [
+    {
+      "name": "valid trigger with context variables and a handler call",
+      "kind": "trigger",
+      "source": [
+        "trigger AccountTrigger on Account (before insert, before update, after delete) {",
+        "    if (Trigger.isBefore && Trigger.isUpdate) {",
+        "        for (Account a : Trigger.new) {",
+        "            Account before = Trigger.oldMap.get(a.Id);",
+        "            if (a.Name != before.Name) { a.Description = 'renamed'; }",
+        "        }",
+        "    }",
+        "    AccountHandler.run(Trigger.new, Trigger.oldMap);",
+        "    Integer n = Trigger.size;",
+        "}"
+      ],
+      "expect": []
+    },
+    {
+      "name": "errors in a trigger body",
+      "kind": "trigger",
+      "source": [
+        "trigger AccountTrigger on Account (before insert) {",
+        "    for (Account a : Trigger.new) {",
+        "        a.NumberOfEmployees = 'many';",
+        "        a.Rating__c = 'Hot';",
+        "    }",
+        "    AccountHandler.run(Trigger.new);",
+        "}"
+      ],
+      "expect": [
+        "3:9 Illegal assignment from String to Integer",
+        "4:11 Variable does not exist: Rating__c",
+        "6:20 Method does not exist or incorrect signature: void run(List<Account>) from the type AccountHandler"
+      ]
+    },
+    {
+      "name": "trigger on an unknown SObject",
+      "kind": "trigger",
+      "source": [
+        "trigger T on Nope__c (before insert) {",
+        "}"
+      ],
+      "expect": ["1:9 Invalid type: Schema.Nope__c"]
+    }
+  ]
+}

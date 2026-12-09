@@ -1,0 +1,66 @@
+{
+  "description": "Set lookups: custom labels, Visualforce pages, flows and installed package namespaces.",
+  "org": {
+    "labels": [
+      ".Greeting",
+      "acme.PackagedLabel"
+    ],
+    "pages": ["AccountSummary"],
+    "flows": [".Onboard"],
+    "namespaces": ["acme"],
+    "classes": {
+      "acme.tools": "global class Tools { global static Integer count(Integer i) { return i; } }"
+    }
+  },
+  "cases": [
+    {
+      "name": "labels, pages and flows that exist",
+      "kind": "anon",
+      "source": [
+        "String a = System.Label.Greeting;",
+        "String b = Label.Greeting;",
+        "String c = Label.acme.PackagedLabel;",
+        "String d = Label.site.anything_goes;",
+        "PageReference p = Page.AccountSummary;",
+        "Flow.Interview.Onboard f = new Flow.Interview.Onboard(new Map<String, Object>());",
+        "f.start();",
+        "Integer n = acme.Tools.count(1);"
+      ],
+      "expect": []
+    },
+    {
+      "name": "labels, pages and flows that do not exist",
+      "kind": "anon",
+      "source": [
+        "String a = System.Label.Nope;",
+        "PageReference p = Page.Nope;",
+        "Flow.Interview.Nope f;"
+      ],
+      "expect": [
+        "1:12 External string does not exist: Nope",
+        "2:24 Page does not exist: Nope",
+        "3:1 Invalid type: Flow.Interview.Nope"
+      ]
+    },
+    {
+      "name": "errors on a line that names an installed package are not reported (package classes are known only through lossy stubs)",
+      "kind": "anon",
+      "source": [
+        "Integer n = acme.Tools.count('x');",
+        "Integer m = acme.Tools.nope();",
+        "String c = Label.acme.Nope;"
+      ],
+      "expect": []
+    },
+    {
+      "name": "a label list that could not be read accepts every label",
+      "kind": "anon",
+      "reset": true,
+      "org": {
+        "labels": ["*"]
+      },
+      "source": ["String a = Label.Anything;"],
+      "expect": []
+    }
+  ]
+}

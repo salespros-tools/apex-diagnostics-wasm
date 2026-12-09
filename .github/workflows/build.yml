@@ -1,0 +1,136 @@
+name: build
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build:
+    # The runner, in one place: the repository variable BUILD_RUNNER overrides the default
+    # (for example BUILD_RUNNER=ubuntu-latest while Blacksmith is not enabled).
+    runs-on: ${{ vars.BUILD_RUNNER || 'blacksmith-8vcpu-ubuntu-2404' }}
+    timeout-minutes: 120
+    env:
+      WORK: ${{ github.workspace }}/work
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      # The GraalVM build is the slow step; its cache key covers every input it depends on.
+      - name: Cache keys
+        id: keys
+        run: |
+          echo "graalvm=graalvm-$(uname -s)-$(uname -m)-$(grep -E '^(GRAAL|MX|LABSJDK|BINARYEN)_' pins.env | sha256sum | cut -c1-16)" >> "$GITHUB_OUTPUT"
+          echo "inputs=inputs-$(uname -s)-$(uname -m)-$(sha256sum pins.env | cut -c1-16)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore GraalVM with Web Image
+        id: graalvm
+        uses: actions/cache@v4
+        with:
+          path: |
+            work/graalvm
+            work/graalvm-gen
+          key: ${{ steps.keys.outputs.graalvm }}
+
+      - uses: actions/cache@v4
+        with:
+          path: work/inputs
+          key: ${{ steps.keys.outputs.inputs }}
+
+      - name: Restore mx downloads
+        if: steps.graalvm.outputs.cache-hit != 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.mx/cache
+          key: mx-${{ steps.keys.outputs.graalvm }}
+
+      # GitHub's standard runners have little free disk; the GraalVM build needs about 10 GB.
+      - name: Free disk
+        if: steps.graalvm.outputs.cache-hit != 'true'
+        run: |
+          [[ $(df --output=avail -BG "$GITHUB_WORKSPACE" | tail -1 | tr -dc 0-9) -ge 40 ]] ||
+            sudo rm -rf /usr/local/lib/android /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+
+      - name: Machine
+        run: nproc; free -g; df -h "$GITHUB_WORKSPACE"
+
+      - name: Build
+        run: scripts/build.sh
+
+      - name: Regression suite
+        run: |
+          scripts/fetch-apex-recipes.sh
+          node test/run.mjs --dist "$WORK/dist" --apex-recipes "$WORK/apex-recipes"
+
+      - name: Release assets
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: scripts/release-assets.sh "$GITHUB_REF_NAME"
+
+      - name: Summary
+        if: always()
+        run: |
+          [[ -f work/report/bom.md ]] && cat work/report/bom.md >> "$GITHUB_STEP_SUMMARY" || true
+          ls -l work/dist work/release 2>/dev/null || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: engine
+          path: |
+            work/dist
+            work/report
+          if-no-files-found: error
+          retention-days: 14
+
+      - if: startsWith(github.ref, 'refs/tags/v')
+        uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: work/release
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: release
+      - name: Verify checksums
+        working-directory: release
+        run: sha256sum -c SHA256SUMS
+      # Assets are immutable: this fails when the release already exists. Cut a new tag instead.
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          {
+            echo "Engine files built by [this run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}) from \`${{ github.sha }}\`."
+            echo
+            echo "Pin these SHA-256 values:"
+            echo
+            echo '```'
+            grep -E ' (apexdiag\.mjs|apexdiag\.wasm|stdlib\.json)$' release/SHA256SUMS
+            echo '```'
+            echo
+            echo "Bill of materials: \`bom.md\`, \`bom.json\`. Corresponding source of the GPL parts: \`source-*.tar.gz\`."
+          } > notes.md
+          gh release create "$GITHUB_REF_NAME" release/* --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "$GITHUB_REF_NAME" --notes-file notes.md

@@ -1,0 +1,16 @@
+{
+  "description": "Recall baseline for apex-recipes mutants (test/lib/mutate.mjs). The suite fails when recall drops below 'recall' or a mutant outside 'knownMisses' is missed. Update with: node test/run.mjs ... --write-baseline, then explain each new known miss.",
+  "recall": 0.9938,
+  "found": 323,
+  "total": 325,
+  "knownMisses": [
+    {
+      "id": "SOQLRecipes.cls#field",
+      "reason": "field name inside a SOQL query (parent1__r.NameZq): jorje leaves query field names to the org's SOQL compiler"
+    },
+    {
+      "id": "SOSLRecipes.cls#field",
+      "reason": "field name inside a SOSL RETURNING clause (account.NameZq): jorje leaves query field names to the org's SOQL compiler"
+    }
+  ]
+}

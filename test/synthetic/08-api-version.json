@@ -1,0 +1,81 @@
+{
+  "description": "API-version-dependent behaviour: the saved API version selects the jorje version; 0 means the newest.",
+  "org": {},
+  "cases": [
+    {
+      "name": "testMethod outside a test class is accepted at API 27.0",
+      "kind": "class",
+      "apiVersion": 27,
+      "source": [
+        "public class OldStyle {",
+        "    static testMethod void works() { }",
+        "}"
+      ],
+      "expect": []
+    },
+    {
+      "name": "testMethod outside a test class is rejected from API 28.0",
+      "kind": "class",
+      "apiVersion": 28,
+      "source": [
+        "public class OldStyle {",
+        "    static testMethod void works() { }",
+        "}"
+      ],
+      "expect": ["2:28 Defining type for testMethod methods must be declared as IsTest"]
+    },
+    {
+      "name": "testMethod outside a test class is rejected at the newest version",
+      "kind": "class",
+      "apiVersion": 0,
+      "source": [
+        "public class OldStyle {",
+        "    static testMethod void works() { }",
+        "}"
+      ],
+      "expect": ["2:28 Defining type for testMethod methods must be declared as IsTest"]
+    },
+    {
+      "name": "private override is accepted at API 64.0",
+      "kind": "class",
+      "apiVersion": 64,
+      "source": [
+        "public virtual class P {",
+        "    private virtual void f() { }",
+        "    private class Q extends P {",
+        "        private override void f() { }",
+        "    }",
+        "}"
+      ],
+      "expect": []
+    },
+    {
+      "name": "private override is rejected from API 65.0",
+      "kind": "class",
+      "apiVersion": 65,
+      "source": [
+        "public virtual class P {",
+        "    private virtual void f() { }",
+        "    private class Q extends P {",
+        "        private override void f() { }",
+        "    }",
+        "}"
+      ],
+      "expect": ["4:31 override methods require at least one of the following global, public, protected"]
+    },
+    {
+      "name": "private override is rejected at the newest version",
+      "kind": "class",
+      "apiVersion": 0,
+      "source": [
+        "public virtual class P {",
+        "    private virtual void f() { }",
+        "    private class Q extends P {",
+        "        private override void f() { }",
+        "    }",
+        "}"
+      ],
+      "expect": ["4:31 override methods require at least one of the following global, public, protected"]
+    }
+  ]
+}

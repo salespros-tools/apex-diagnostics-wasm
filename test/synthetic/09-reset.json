@@ -1,0 +1,61 @@
+{
+  "description": "reset: the session keeps answers until reset (another org, refreshed metadata); after reset the engine asks again.",
+  "org": {
+    "classes": {
+      "util": "public class Util { public static Integer twice(Integer i) { return i * 2; } }"
+    },
+    "sobjects": {
+      "Account": [
+        "S|Account|standard",
+        "F|Id|id",
+        "F|Name|string",
+        "F|Region__c|string"
+      ]
+    }
+  },
+  "cases": [
+    {
+      "name": "first org: method and field exist",
+      "kind": "anon",
+      "source": [
+        "Integer n = Util.twice(2);",
+        "Account a = new Account(Region__c = 'EU');"
+      ],
+      "expect": []
+    },
+    {
+      "name": "the org changes without a reset: cached answers still apply",
+      "kind": "anon",
+      "org": {
+        "classes": {
+          "util": "public class Util { public static Integer half(Integer i) { return i / 2; } }"
+        },
+        "sobjects": {
+          "Account": [
+            "S|Account|standard",
+            "F|Id|id",
+            "F|Name|string"
+          ]
+        }
+      },
+      "source": [
+        "Integer n = Util.twice(2);",
+        "Account a = new Account(Region__c = 'EU');"
+      ],
+      "expect": []
+    },
+    {
+      "name": "after reset the new org's inputs apply",
+      "kind": "anon",
+      "reset": true,
+      "source": [
+        "Integer n = Util.twice(2);",
+        "Account a = new Account(Region__c = 'EU');"
+      ],
+      "expect": [
+        "1:18 Method does not exist or incorrect signature: void twice(Integer) from the type Util",
+        "2:13 Field does not exist: Region__c on Account"
+      ]
+    }
+  ]
+}

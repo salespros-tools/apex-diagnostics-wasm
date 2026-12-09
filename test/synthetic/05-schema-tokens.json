@@ -1,0 +1,54 @@
+{
+  "description": "Schema tokens: SObjectType and SObjectField tokens, describes, field sets on the token path.",
+  "org": {
+    "sobjects": {
+      "Account": [
+        "S|Account|standard",
+        "F|Id|id",
+        "F|Name|string",
+        "F|Industry|picklist",
+        "F|Score__c|double"
+      ],
+      "Contact": [
+        "S|Contact|standard",
+        "F|Id|id",
+        "F|LastName|string",
+        "R|AccountId|reference|Account|Account"
+      ]
+    }
+  },
+  "cases": [
+    {
+      "name": "valid tokens and describes",
+      "kind": "anon",
+      "source": [
+        "Schema.SObjectType t = Account.SObjectType;",
+        "Schema.SObjectField f = Account.Industry;",
+        "Schema.DescribeSObjectResult d = Account.SObjectType.getDescribe();",
+        "Schema.DescribeFieldResult fd = Schema.SObjectType.Account.fields.Score__c;",
+        "Schema.SObjectField rel = Contact.AccountId;",
+        "List<Schema.PicklistEntry> values = Account.Industry.getDescribe().getPicklistValues();",
+        "Map<String, Schema.SObjectField> fields = Schema.SObjectType.Contact.fields.getMap();",
+        "SObject s = t.newSObject();",
+        "Boolean same = s.getSObjectType() == Schema.Account.SObjectType;"
+      ],
+      "expect": []
+    },
+    {
+      "name": "tokens of fields that do not exist",
+      "kind": "anon",
+      "source": [
+        "Schema.SObjectField f = Account.Nope__c;",
+        "Schema.DescribeFieldResult fd = Schema.SObjectType.Account.fields.Nope__c;",
+        "Schema.SObjectType t = Nope__c.SObjectType;",
+        "Schema.SObjectField g = Account.Name.getDescribe();"
+      ],
+      "expect": [
+        "1:33 Variable does not exist: Nope__c",
+        "2:67 Variable does not exist: Nope__c",
+        "3:24 Variable does not exist: Nope__c",
+        "4:21 Illegal assignment from Schema.DescribeFieldResult to Schema.SObjectField"
+      ]
+    }
+  ]
+}

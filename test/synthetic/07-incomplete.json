@@ -1,0 +1,48 @@
+{
+  "description": "Inputs that stay missing: a fetch that fails leaves the request unanswered, so after the last round the result is incomplete, not a list of false errors.",
+  "org": {
+    "sobjects": {
+      "Account": [
+        "S|Account|standard",
+        "F|Id|id",
+        "F|Name|string"
+      ]
+    },
+    "classes": {
+      "helper": "public class Helper { public static Integer one() { return 1; } }"
+    },
+    "fail": [
+      "sobject:invoice__c",
+      "set:labels"
+    ]
+  },
+  "cases": [
+    {
+      "name": "an SObject whose fetch fails",
+      "kind": "anon",
+      "source": ["Invoice__c i = new Invoice__c();"],
+      "expect": "incomplete"
+    },
+    {
+      "name": "a label list whose fetch fails",
+      "kind": "anon",
+      "source": ["String s = Label.Greeting;"],
+      "expect": "incomplete"
+    },
+    {
+      "name": "the same session still completes checks that need only available inputs",
+      "kind": "anon",
+      "source": [
+        "Account a = new Account(Name = 'x');",
+        "Integer n = Helper.one();"
+      ],
+      "expect": []
+    },
+    {
+      "name": "an input that does not exist (null) is an answer, not a missing input",
+      "kind": "anon",
+      "source": ["Integer n = Nope.one();"],
+      "expect": ["1:13 Variable does not exist: Nope"]
+    }
+  ]
+}

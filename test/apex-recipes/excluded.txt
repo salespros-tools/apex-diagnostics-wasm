@@ -1,0 +1,10 @@
+# apex-recipes files left out of the false-positive check: one per line, "<file>  <reason>".
+# Each one still deploys; the engine reports an error because of an input the suite does not model.
+BasicDataWeaveInApexRecipes.cls  DataWeaveScriptResource.<script> types (from the project's dw/ scripts) are not modelled by the engine
+CsvToJsonConversionRecipes.cls  DataWeaveScriptResource.<script> types are not modelled by the engine
+DataWeaveErrorRecipes.cls  DataWeaveScriptResource.<script> types are not modelled by the engine
+FormattingRecipes.cls  DataWeaveScriptResource.<script> types are not modelled by the engine
+LoggingRecipes.cls  DataWeaveScriptResource.<script> types are not modelled by the engine
+MultipleInputRecipes.cls  DataWeaveScriptResource.<script> types are not modelled by the engine
+ObjectConversionRecipes.cls  DataWeaveScriptResource.<script> types are not modelled by the engine
+InboundEmailHandlerRecipes.cls  EmailMessage.ToIds has describe type junctionidlist, which the engine types as String, not List<Id>
